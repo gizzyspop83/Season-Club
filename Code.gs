@@ -107,6 +107,7 @@ const ACTIONS = {
   searchTmdb: p   => searchTmdb(p.q),
   addShow:    p   => addShow(p.tmdb_id, p.member),
   logSeason:  p   => logSeason(p),
+  importRatings: p => importRatings(p),
 };
 
 // ---------- data ----------
@@ -203,6 +204,31 @@ function addShow(tmdbId, member) {
     }));
   });
   return show;
+}
+
+// Called by the weekly GitHub Actions job. Requires IMPORT_TOKEN in Script Properties.
+function importRatings(p) {
+  const expected = PropertiesService.getScriptProperties().getProperty('IMPORT_TOKEN');
+  if (!expected || p.token !== expected) throw new Error('Not authorised');
+  const ratings = Array.isArray(p.ratings) ? p.ratings : [];
+  return withLock(() => {
+    const {rows} = table('Seasons');
+    let updated = 0;
+    let added = 0;
+    ratings.forEach(r => {
+      const hit = rows.find(x => x.obj.show_id === r.show_id &&
+        Number(x.obj.season_number) === Number(r.season_number));
+      if (hit) {
+        update('Seasons', hit.row, {...hit.obj, imdb_rating: r.imdb_rating});
+        updated++;
+      } else {
+        append('Seasons', {show_id: r.show_id, season_number: r.season_number,
+          episode_count: '', imdb_rating: r.imdb_rating});
+        added++;
+      }
+    });
+    return {updated, added};
+  });
 }
 
 function logSeason(p) {
