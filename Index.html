@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Season Club</title>
+<style>
+:root{--bg:#0f1115;--panel:#181b22;--line:#2a2f3a;--text:#e8eaf0;--muted:#9aa3b2;--accent:#f5b841;--good:#4ade80;--bad:#f87171;--hover:#1f232c}
+[hidden]{display:none !important}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.4}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap;gap:12px}
+.brand{font-weight:800;font-size:18px}
+.brand span{color:var(--accent)}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav button{background:none;border:1px solid transparent;color:var(--muted);padding:8px 12px;border-radius:8px;cursor:pointer;font:inherit}
+nav button.on{color:var(--text);border-color:var(--line);background:var(--panel)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+main{max-width:980px;margin:0 auto;padding:20px}
+h1{font-size:22px;margin:4px 0 14px}
+h2{font-size:13px;margin:0 0 10px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:720px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.mt{margin-top:16px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--muted);font-weight:600;font-size:13px}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+tr[data-show]{cursor:pointer}
+tr[data-show]:hover td{background:var(--hover)}
+.rank{color:var(--muted);width:28px}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;background:#242935;font-size:13px;color:var(--muted);white-space:nowrap}
+.score{display:inline-grid;place-items:center;min-width:34px;height:34px;padding:0 6px;border-radius:8px;background:var(--accent);color:#111;font-weight:800}
+.up{color:var(--good)}
+.down{color:var(--bad)}
+.note{color:var(--muted);font-size:13px;margin:10px 0 0}
+.review{border-top:1px solid var(--line);padding:12px 0}
+.review:first-child{border-top:0;padding-top:0}
+.who{font-weight:600}
+form{display:grid;gap:12px}
+label{display:grid;gap:6px;color:var(--muted);font-size:13px}
+input,select,textarea{background:#0f1115;border:1px solid var(--line);color:var(--text);padding:10px;border-radius:8px;font:inherit;width:100%}
+textarea{min-height:96px;resize:vertical}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.row2{grid-template-columns:1fr}}
+.showpick{display:grid;gap:6px;align-content:start}
+.lbl{color:var(--muted);font-size:13px}
+.results{display:grid;gap:6px}
+.hit{display:flex;gap:10px;align-items:center;text-align:left;background:#0f1115;border:1px solid var(--line);color:var(--text);padding:8px;border-radius:8px;font:inherit;cursor:pointer;width:100%}
+.hit:hover{border-color:var(--accent)}
+.poster{display:grid;place-items:center;width:34px;height:50px;border-radius:6px;background:#2a3140;color:var(--muted);font-size:11px;font-weight:700;flex:none;object-fit:cover}
+img.poster{width:34px;height:50px}
+.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btn{background:var(--accent);color:#111;border:0;padding:11px 16px;border-radius:8px;font:inherit;font-weight:700;cursor:pointer}
+.back{background:none;border:0;color:var(--muted);cursor:pointer;padding:0;font:inherit;margin-bottom:8px}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--good);color:#06210f;padding:10px 14px;border-radius:8px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90vw}
+.toast.error{background:var(--bad)}
+.toast.show{opacity:1}
+footer{max-width:980px;margin:0 auto;padding:0 20px 30px}
+.addmember{display:grid;grid-template-columns:1fr auto;gap:8px}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Season<span>Club</span></div>
+  <nav>
+    <button data-nav="home" class="on">Leagues</button>
+    <button data-nav="log">Log a season</button>
+    <button data-nav="shows">Shows</button>
+  </nav>
+</header>
+
+<main>
+
+<section id="v-home">
+  <h1>Leagues</h1>
+  <div class="grid">
+    <div class="card">
+      <h2>Most seasons watched</h2>
+      <table>
+        <thead><tr><th>#</th><th>Member</th><th class="num">Seasons</th></tr></thead>
+        <tbody id="league"></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2>How it works</h2>
+      <p class="note" style="margin:0">Search for a show, pick it, then log the season you watched with a score and a review. Shows you add are shared with the whole club.</p>
+      <div class="actions mt"><button class="btn" data-nav="log">Log a season</button></div>
+    </div>
+  </div>
+  <div class="card mt">
+    <h2>Best reviewed shows</h2>
+    <table>
+      <thead><tr><th>#</th><th>Show</th><th class="num">Club</th><th class="num">IMDb</th><th class="num">Reviews</th></tr></thead>
+      <tbody id="best"></tbody>
+    </table>
+    <p class="note">Ranked by the club's average score. A show needs at least 2 reviews to rank.</p>
+  </div>
+</section>
+
+<section id="v-log" hidden>
+  <h1>Log a season</h1>
+  <div class="card" style="max-width:580px">
+    <form id="logForm">
+      <div class="row2">
+        <div class="showpick">
+          <label for="fNewMember">Add member</label>
+          <div class="addmember">
+            <input id="fNewMember" placeholder="Your forum username" maxlength="30" autocomplete="off">
+            <button class="btn" type="button" id="addMemberBtn">Add</button>
+          </div>
+          <div id="memberMsg" class="note" role="status"></div>
+          <label>Member <select id="fMember"></select></label>
+        </div>
+        <div class="showpick">
+          <span class="lbl">Show</span>
+          <input id="fSearch" placeholder="Type a show name…" autocomplete="off">
+          <div id="fResults" class="results"></div>
+          <div id="fPicked" class="note"></div>
+        </div>
+      </div>
+      <div class="row2">
+        <label>Season <select id="fSeason" disabled></select></label>
+        <label>Score (1–10) <select id="fScore"></select></label>
+      </div>
+      <label>Review <textarea id="fReview" placeholder="What worked, what didn't, would you rewatch it?"></textarea></label>
+      <div class="actions">
+        <button class="btn" type="submit">Save season</button>
+        <span id="formMsg" class="note"></span>
+      </div>
+    </form>
+  </div>
+  <p class="note" style="max-width:580px">Logging the same season again updates your earlier score.</p>
+</section>
+
+<section id="v-shows" hidden>
+  <h1>Shows</h1>
+  <div class="card">
+    <input id="filter" placeholder="Filter shows…" aria-label="Filter shows" style="margin-bottom:12px">
+    <table>
+      <thead><tr><th>Show</th><th class="num">Year</th><th class="num">Logged</th><th class="num">Club</th><th class="num">IMDb</th><th class="num">Gap</th></tr></thead>
+      <tbody id="showRows"></tbody>
+    </table>
+    <p class="note">Gap = club average minus IMDb average. Green means the club rates it higher. IMDb ratings appear once the weekly import has run.</p>
+  </div>
+</section>
+
+<section id="v-show" hidden>
+  <button class="back" data-nav="shows">← All shows</button>
+  <div class="actions"><span id="showPoster"></span><div><h1 id="showTitle" style="margin:0"></h1><p class="note" id="showMeta" style="margin:4px 0 0"></p></div></div>
+  <div class="card mt">
+    <h2>Season by season</h2>
+    <table>
+      <thead><tr><th>Season</th><th class="num">Club</th><th class="num">Reviews</th><th class="num">IMDb</th><th class="num">Gap</th></tr></thead>
+      <tbody id="seasonRows"></tbody>
+    </table>
+  </div>
+  <div class="card mt">
+    <h2>Reviews</h2>
+    <div id="reviews"></div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <p class="note">This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+</footer>
+
+<div id="toast" class="toast" role="status"></div>
+
+<script>
+// Paste the web app URL from Apps Script (Deploy > Manage deployments).
+const API = 'https://script.google.com/macros/s/AKfycbwLJMILpplLGG7OkJgDinpVzJOk3eYh4B8RhtJZb1FRrhKjNe9RI05WAFhnmws8DsUz/exec';
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = v => v == null ? '—' : Number(v).toFixed(1);
+const gapCell = (c, i) => {
+  if (c == null || i == null) return '<td class="num">—</td>';
+  const d = c - i;
+  return `<td class="num ${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '+' : ''}${d.toFixed(1)}</td>`;
+};
+const posterHTML = (path, title) => path
+  ? `<img class="poster" src="https://image.tmdb.org/t/p/w92${esc(path)}" alt="">`
+  : `<span class="poster">${esc(title.split(' ').map(w => w[0]).join('').slice(0, 3))}</span>`;
+
+let members = [];
+let pickedId = null;
+
+// ---------- API ----------
+
+async function api(action, body) {
+  const res = body
+    ? await fetch(API, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'},
+        body: JSON.stringify({action, ...body})})
+    : await fetch(API + '?action=' + encodeURIComponent(action));
+  const j = await res.json();
+  if (j.error) throw new Error(j.error);
+  return j.data;
+}
+
+// ---------- views ----------
+
+function show(view) {
+  document.querySelectorAll('main > section').forEach(s => s.hidden = s.id !== 'v-' + view);
+  const navKey = view === 'show' ? 'shows' : view;
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.nav === navKey));
+  window.scrollTo(0, 0);
+  if (view === 'home') renderHome().catch(showError);
+  if (view === 'shows') renderShows().catch(showError);
+}
+
+async function renderHome() {
+  const [league, best] = await Promise.all([api('league'), api('best')]);
+  $('#league').innerHTML = league.map((r, i) =>
+    `<tr><td class="rank">${i + 1}</td><td>${esc(r.member)}</td><td class="num">${r.seasons}</td></tr>`).join('')
+    || '<tr><td colspan="3" class="note">No members yet. Use Log a season to add yourself.</td></tr>';
+  $('#best').innerHTML = best.length ? best.map((s, i) =>
+    `<tr data-show="${esc(s.id)}"><td class="rank">${i + 1}</td><td>${esc(s.title)}</td>
+     <td class="num"><span class="score">${fmt(s.club)}</span></td><td class="num">${fmt(s.imdb)}</td>
+     <td class="num">${s.logged}</td></tr>`).join('')
+    : '<tr><td colspan="5" class="note">No show has 2 reviews yet.</td></tr>';
+}
+
+async function renderShows() {
+  const shows = await api('shows');
+  const q = $('#filter').value.trim().toLowerCase();
+  const rows = shows.filter(s => s.title.toLowerCase().includes(q)).map(s => {
+    const gap = s.club != null && s.imdb != null ? s.club - s.imdb : null;
+    return `<tr data-show="${esc(s.id)}"><td>${esc(s.title)}</td><td class="num">${esc(s.year)}</td>
+      <td class="num">${s.logged}</td><td class="num">${fmt(s.club)}</td><td class="num">${fmt(s.imdb)}</td>
+      ${gapCell(s.club, s.imdb)}</tr>`;
+  }).join('');
+  $('#showRows').innerHTML = rows || '<tr><td colspan="6" class="note">No shows yet. Use Log a season to add one.</td></tr>';
+}
+
+async function openShow(id) {
+  const d = await api('showDetail', {show_id: id});
+  $('#showPoster').innerHTML = posterHTML(d.show.poster_path, d.show.title);
+  $('#showTitle').textContent = d.show.title;
+  $('#showMeta').textContent = `${d.show.year} · IMDb ${d.show.imdb_id || '—'}`;
+  $('#seasonRows').innerHTML = d.seasons.map(s =>
+    `<tr><td>Season ${s.season}</td><td class="num">${fmt(s.club)}</td><td class="num">${s.reviews}</td>
+     <td class="num">${fmt(s.imdb)}</td>${gapCell(s.club, s.imdb)}</tr>`).join('');
+  $('#reviews').innerHTML = d.reviews.length ? d.reviews.map(r =>
+    `<div class="review"><span class="score">${r.score}</span> <span class="who">${esc(r.member)}</span>
+     <span class="pill">Season ${r.season_number}</span><p style="margin:8px 0 0">${esc(r.review)}</p></div>`).join('')
+    : '<p class="note">No reviews yet.</p>';
+  show('show');
+}
+
+// ---------- logging ----------
+
+function fillMembers(selected) {
+  $('#fMember').innerHTML = members.length
+    ? members.map(m => `<option${m === selected ? ' selected' : ''}>${esc(m)}</option>`).join('')
+    : '<option value="">No members yet</option>';
+  $('#fMember').disabled = !members.length;
+}
+
+async function addMember() {
+  const name = $('#fNewMember').value.trim();
+  if (!name) { $('#memberMsg').textContent = 'Type a username first.'; return; }
+  $('#addMemberBtn').disabled = true;
+  $('#memberMsg').textContent = 'Adding…';
+  try {
+    const r = await api('addMember', {name});
+    if (!members.includes(r.name)) members.push(r.name);
+    members.sort((a, b) => a.localeCompare(b));
+    fillMembers(r.name);
+    $('#fNewMember').value = '';
+    $('#memberMsg').textContent = r.added ? `${r.name} added and selected.` : `${r.name} is already on the list, so it's selected.`;
+  } catch (err) {
+    $('#memberMsg').textContent = err.message;
+  } finally {
+    $('#addMemberBtn').disabled = false;
+  }
+}
+$('#addMemberBtn').addEventListener('click', addMember);
+$('#fNewMember').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); addMember(); }
+});
+
+function fillScores() {
+  $('#fScore').innerHTML = Array.from({length: 10}, (_, k) => `<option>${10 - k}</option>`).join('');
+}
+
+let searchTimer;
+$('#fSearch').addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(runSearch, 400);
+});
+
+async function runSearch() {
+  const q = $('#fSearch').value.trim();
+  if (q.length < 2) { $('#fResults').innerHTML = ''; return; }
+  $('#fResults').innerHTML = '<p class="note">Searching…</p>';
+  try {
+    const hits = await api('searchTmdb', {q});
+    $('#fResults').innerHTML = hits.map(h =>
+      `<button type="button" class="hit" data-tmdb="${h.tmdb_id}">${posterHTML(h.poster_path, h.title)}
+       <span style="flex:1"><b>${esc(h.title)}</b> <span class="note">${esc(h.year)}</span></span>
+       <span class="pill">${h.already_in_club ? 'In club' : 'Add to club'}</span></button>`).join('')
+      || '<p class="note">No matches. Try another spelling.</p>';
+  } catch (err) {
+    $('#fResults').innerHTML = `<p class="note">${esc(err.message)}</p>`;
+  }
+}
+
+async function choose(tmdbId) {
+  if (!$('#fMember').value) { $('#formMsg').textContent = 'Add your username first.'; $('#fNewMember').focus(); return; }
+  $('#formMsg').textContent = '';
+  try {
+    const show = await api('addShow', {tmdb_id: tmdbId, member: $('#fMember').value});
+    const d = await api('showDetail', {show_id: show.id});
+    pickedId = show.id;
+    $('#fSearch').value = '';
+    $('#fResults').innerHTML = '';
+    $('#fPicked').innerHTML = `Selected: <b style="color:var(--text)">${esc(show.title)}</b> (${esc(show.year)})`;
+    $('#fSeason').innerHTML = d.seasons.map(s => `<option value="${s.season}">Season ${s.season}</option>`).join('');
+    $('#fSeason').disabled = false;
+  } catch (err) {
+    showError(err);
+  }
+}
+
+$('#logForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!$('#fMember').value) { $('#formMsg').textContent = 'Add your username first.'; return; }
+  if (!pickedId) { $('#formMsg').textContent = 'Search for a show and pick it first.'; return; }
+  try {
+    await api('logSeason', {
+      member: $('#fMember').value,
+      show_id: pickedId,
+      season_number: $('#fSeason').value,
+      score: $('#fScore').value,
+      review: $('#fReview').value,
+    });
+    $('#fReview').value = '';
+    $('#formMsg').textContent = '';
+    pickedId = null;
+    $('#fPicked').innerHTML = '';
+    $('#fSeason').innerHTML = '';
+    $('#fSeason').disabled = true;
+    toast('Season saved');
+    show('home');
+  } catch (err) {
+    $('#formMsg').textContent = err.message;
+  }
+});
+
+// ---------- clicks ----------
+
+document.addEventListener('click', e => {
+  const nav = e.target.closest('[data-nav]');
+  if (nav) { show(nav.dataset.nav); return; }
+  const pick = e.target.closest('[data-tmdb]');
+  if (pick) { choose(pick.dataset.tmdb); return; }
+  const row = e.target.closest('[data-show]');
+  if (row) openShow(row.dataset.show).catch(showError);
+});
+
+$('#filter').addEventListener('input', () => renderShows().catch(showError));
+
+// ---------- feedback ----------
+
+let toastTimer;
+function toast(msg, isError) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.toggle('error', !!isError);
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+function showError(err) { toast(err.message || String(err), true); }
+
+// ---------- start ----------
+
+api('members')
+  .then(m => { members = m; fillMembers(); fillScores(); show('home'); })
+  .catch(err => {
+    showError(err);
+    $('#league').innerHTML = '<tr><td colspan="3" class="note">Could not reach the API. Check the URL at the top of this file.</td></tr>';
+  });
+</script>
+</body>
+</html>
