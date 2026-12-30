@@ -49,8 +49,9 @@ textarea{min-height:96px;resize:vertical}
 .results{display:grid;gap:6px}
 .hit{display:flex;gap:10px;align-items:center;text-align:left;background:#0f1115;border:1px solid var(--line);color:var(--text);padding:8px;border-radius:8px;font:inherit;cursor:pointer;width:100%}
 .hit:hover{border-color:var(--accent)}
-.poster{display:grid;place-items:center;width:34px;height:50px;border-radius:6px;background:#2a3140;color:var(--muted);font-size:11px;font-weight:700;flex:none;object-fit:cover}
-img.poster{width:34px;height:50px}
+.poster{display:grid;place-items:center;width:46px;height:69px;border-radius:6px;background:#2a3140;color:var(--muted);font-size:11px;font-weight:700;flex:none;object-fit:cover}
+img.poster{width:46px;height:69px}
+.poster.big,img.poster.big{width:120px;height:180px;border-radius:10px;font-size:26px}
 .actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .btn{background:var(--accent);color:#111;border:0;padding:11px 16px;border-radius:8px;font:inherit;font-weight:700;cursor:pointer}
 .back{background:none;border:0;color:var(--muted);cursor:pointer;padding:0;font:inherit;margin-bottom:8px}
@@ -219,9 +220,9 @@ const gapCell = (c, i) => {
   const d = c - i;
   return `<td class="num ${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '+' : ''}${d.toFixed(1)}</td>`;
 };
-const posterHTML = (path, title) => path
-  ? `<img class="poster" src="https://image.tmdb.org/t/p/w92${esc(path)}" alt="" loading="lazy">`
-  : `<span class="poster">${esc(String(title).split(' ').map(w => w[0]).join('').slice(0, 3))}</span>`;
+const posterHTML = (path, title, big) => path
+  ? `<img class="poster${big ? ' big' : ''}" src="https://image.tmdb.org/t/p/${big ? 'w342' : 'w154'}${esc(path)}" alt="" loading="lazy">`
+  : `<span class="poster${big ? ' big' : ''}">${esc(String(title).split(' ').map(w => w[0]).join('').slice(0, 3))}</span>`;
 // [1,2,3,5] becomes "1–3, 5"; repeats show as "2 ×2"
 const seasonList = nums => {
   const count = {};
@@ -381,7 +382,7 @@ async function openShow(id) {
   const s = D.byId[id];
   openId = id;
   const logs = D.logs.filter(l => l.s === s);
-  $('#showPoster').innerHTML = posterHTML(s.poster, s.title);
+  $('#showPoster').innerHTML = posterHTML(s.poster, s.title, true);
   $('#showTitle').textContent = s.title;
   $('#showMeta').innerHTML = [esc(s.year), s.imdbId
     ? `<a style="color:var(--accent)" href="https://www.imdb.com/title/${esc(s.imdbId)}/" target="_blank" rel="noopener">IMDb</a>`
