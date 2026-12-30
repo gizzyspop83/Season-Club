@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Season Club</title>
+<title>OTF 50 TV Show Challenge</title>
 <style>
 :root{--bg:#0f1115;--panel:#181b22;--line:#2a2f3a;--text:#e8eaf0;--muted:#9aa3b2;--accent:#f5b841;--good:#4ade80;--bad:#f87171;--hover:#1f232c}
 [hidden]{display:none !important}
@@ -74,14 +74,15 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
 .dhead .note{margin:4px 0 0}
 .dbody{padding:8px 16px 16px}
 .x{background:none;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit}
-@media(max-width:720px){main{padding:14px}.card{padding:12px}th,td{padding:8px 5px}}
+@media(max-width:720px){header{padding:14px}nav{width:100%;justify-content:space-between;gap:2px}nav button{padding:11px 8px;font-size:14px}.years button{padding:9px 13px}main{padding:14px}.card{padding:12px}th,td{padding:8px 5px}}
 </style>
 </head>
 <body>
 <header>
-  <div class="brand">Season<span>Club</span></div>
+  <div class="brand">OTF 50 <span>TV Show Challenge</span></div>
   <nav>
-    <button data-nav="home" class="on">Leagues</button>
+    <button data-nav="home" class="on">Current</button>
+    <button data-nav="hall">Hall of Fame</button>
     <button data-nav="log">Log a season</button>
     <button data-nav="shows">Shows</button>
   </nav>
@@ -92,7 +93,7 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
 <div id="years" class="years" role="group" aria-label="Year"></div>
 
 <section id="v-home">
-  <h1 id="homeTitle">Leagues</h1>
+  <h1 id="homeTitle">Current</h1>
   <div class="grid">
     <div class="card">
       <h2>Most seasons watched</h2>
@@ -105,7 +106,7 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
     <div class="card">
       <h2>Best reviewed shows</h2>
       <table>
-        <thead><tr><th>#</th><th>Show</th><th class="num">Club</th><th class="num">IMDb</th><th class="num">Raters</th></tr></thead>
+        <thead><tr><th>#</th><th>Show</th><th class="num">OTF</th><th class="num">IMDb</th><th class="num">Raters</th></tr></thead>
         <tbody id="best"></tbody>
       </table>
       <p class="note" id="bestNote"></p>
@@ -138,10 +139,7 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
         <label>Season <select id="fSeason" disabled></select></label>
         <label>Score (1–10) <select id="fScore"></select></label>
       </div>
-      <div class="row2">
-        <label>Year watched <select id="fYear"></select></label>
-        <label class="check"><input type="checkbox" id="fRewatch"> Rewatch, count it again</label>
-      </div>
+      <label class="check"><input type="checkbox" id="fRewatch"> Rewatch, count it again</label>
       <label>Review <textarea id="fReview" placeholder="What worked, what didn't, would you rewatch it?"></textarea></label>
       <div class="actions">
         <button class="btn" type="submit" id="saveBtn">Save season</button>
@@ -149,7 +147,7 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
       </div>
     </form>
   </div>
-  <p class="note" style="max-width:580px">Logging the same season twice in one year updates your earlier score. Tick Rewatch if you watched it again and want it to count as another season.</p>
+  <p class="note" style="max-width:580px">A season counts for the year you log it in. Logging the same season twice in one year updates your earlier score. Tick Rewatch if you watched it again and want it to count as another season.</p>
 </section>
 
 <section id="v-shows" hidden>
@@ -157,11 +155,11 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
   <div class="card">
     <input id="filter" placeholder="Filter shows…" aria-label="Filter shows" style="margin-bottom:12px">
     <div class="scroll"><table>
-      <thead><tr><th>Show</th><th class="num">Year</th><th class="num">Logged</th><th class="num">Club</th><th class="num">IMDb</th><th class="num">Gap</th></tr></thead>
+      <thead><tr><th>Show</th><th class="num">Year</th><th class="num">Logged</th><th class="num">OTF</th><th class="num">IMDb</th><th class="num">Gap</th></tr></thead>
       <tbody id="showRows"></tbody>
     </table></div>
     <p class="note" id="showsNote"></p>
-    <p class="note">Gap is the club average minus the IMDb average.</p>
+    <p class="note">Gap is the OTF average minus the IMDb average.</p>
   </div>
 </section>
 
@@ -174,7 +172,7 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
   <div class="card mt">
     <h2>Season by season, all years</h2>
     <table>
-      <thead><tr><th>Season</th><th class="num">Logged</th><th class="num">Club</th><th class="num">IMDb</th><th class="num">Gap</th></tr></thead>
+      <thead><tr><th>Season</th><th class="num">Logged</th><th class="num">OTF</th><th class="num">IMDb</th><th class="num">Gap</th></tr></thead>
       <tbody id="seasonRows"></tbody>
     </table>
   </div>
@@ -238,7 +236,10 @@ const seasonList = nums => {
 };
 
 let D = null;          // everything from the sheet, see load()
-let year = null;       // a year, or 'all'
+const FIRST_CURRENT = 2027; // the first year run in the app; earlier years are Hall of Fame
+let current = FIRST_CURRENT;
+let year = null;       // the year on screen, or 'all'
+const picked = {home: null, hall: null, shows: 'all'}; // the year each tab is showing
 let pickedId = null;
 
 // ---------- API ----------
@@ -266,14 +267,16 @@ async function load() {
     logs: d.logs.map(([m, s, n, score, y, app]) => ({m: d.people[m], s: shows[s], n, score, y, app})),
     totals: d.totals.map(([y, m, t]) => ({y, m: d.people[m], t})),
   };
-  D.years = [...new Set([D.thisYear, ...D.logs.map(l => l.y), ...D.totals.map(t => t.y)])].sort((a, b) => b - a);
-  // Open on the newest year that has anything in it, so the page isn't blank every January.
+  // Each New Year the old year moves into the Hall of Fame by itself.
+  current = Math.max(FIRST_CURRENT, D.thisYear);
   const used = new Set([...D.logs.map(l => l.y), ...D.totals.map(t => t.y)]);
-  if (year === null || (year !== 'all' && !D.years.includes(year))) year = D.years.find(y => used.has(y)) || D.thisYear;
+  D.past = [...used].filter(y => y < current).sort((a, b) => b - a);
+  picked.home = current;
+  if (picked.hall === null || (picked.hall !== 'all' && !D.past.includes(picked.hall))) picked.hall = D.past[0] || 'all';
 }
 
 const inYear = l => year === 'all' || l.y === year;
-const yearLabel = () => year === 'all' ? 'All years' : year;
+const yearLabel = () => year === 'all' ? 'All time' : year;
 
 // Seasons per member. Where a forum total was imported, it stands in for the imported
 // logs of that year, and anything logged in the app is added on top.
@@ -287,7 +290,7 @@ function league() {
   D.logs.filter(inYear).forEach(l => {
     if (l.app || !stated[l.m + '|' + l.y]) n[l.m] = (n[l.m] || 0) + 1;
   });
-  if (year === 'all' || year === D.thisYear) D.members.forEach(m => n[m] = n[m] || 0);
+  if (year === current) D.members.forEach(m => n[m] = n[m] || 0);
   return Object.entries(n).map(([m, c]) => ({m, c})).sort((a, b) => b.c - a.c || a.m.localeCompare(b.m));
 }
 
@@ -307,29 +310,30 @@ function byShow(logs) {
 let view = 'home';
 function show(v) {
   view = v;
-  document.querySelectorAll('main > section').forEach(s => s.hidden = s.id !== 'v-' + v);
+  document.querySelectorAll('main > section').forEach(s => s.hidden = s.id !== 'v-' + (v === 'hall' ? 'home' : v));
   const navKey = v === 'show' ? 'shows' : v;
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.nav === navKey));
-  $('#years').hidden = !(v === 'home' || v === 'shows');
+  $('#years').hidden = !(v === 'hall' || v === 'shows');
   window.scrollTo(0, 0);
   render();
 }
 
 function render() {
   if (!D) return;
-  $('#years').innerHTML = [...D.years, 'all'].map(y =>
-    `<button type="button" data-year="${y}" class="${y === year ? 'on' : ''}" aria-pressed="${y === year}">${y === 'all' ? 'All years' : y}</button>`).join('');
-  if (view === 'home') renderHome();
+  if (view in picked) year = picked[view];
+  $('#years').innerHTML = ['all', ...(view === 'shows' ? [current] : []), ...D.past].map(y =>
+    `<button type="button" data-year="${y}" class="${y === year ? 'on' : ''}" aria-pressed="${y === year}">${y === 'all' ? 'All time' : y}</button>`).join('');
+  if (view === 'home' || view === 'hall') renderHome();
   if (view === 'shows') renderShows();
 }
 
 function renderHome() {
-  $('#homeTitle').textContent = `Leagues: ${yearLabel()}`;
+  $('#homeTitle').textContent = `${view === 'hall' ? 'Hall of Fame' : 'Current'}: ${yearLabel()}`;
   let rank = 0, prev = null;
   $('#league').innerHTML = league().map((r, i) => {
     if (r.c !== prev) { rank = i + 1; prev = r.c; }
     return `<tr data-member="${esc(r.m)}" tabindex="0"><td class="rank">${rank}</td><td>${esc(r.m)}</td><td class="num">${r.c.toLocaleString('en-GB')}</td></tr>`;
-  }).join('') || '<tr><td colspan="3" class="note">No members yet. Use Log a season to add yourself.</td></tr>';
+  }).join('') || '<tr><td colspan="3" class="note">Nobody has joined yet. Use Log a season to add yourself.</td></tr>';
 
   const min = year === 'all' ? 3 : 2; // different members, so one fan can't top the chart
   const best = byShow(D.logs.filter(inYear)).filter(r => r.raters.size >= min)
@@ -339,7 +343,7 @@ function renderHome() {
      <td class="num"><span class="score">${fmt(r.club)}</span></td><td class="num">${fmt(r.s.imdbAvg)}</td>
      <td class="num">${r.raters.size}</td></tr>`).join('')
     || `<tr><td colspan="5" class="note">No show has been scored by ${min} members yet.</td></tr>`;
-  $('#bestNote').textContent = `Top 25 by the club's average score. A show needs scores from at least ${min} different members to rank.`;
+  $('#bestNote').textContent = `Top 25 by average OTF score. A show needs scores from at least ${min} different members to rank.`;
 }
 
 const SHOWN = 200;
@@ -466,7 +470,7 @@ async function runSearch() {
     $('#fResults').innerHTML = hits.map(h =>
       `<button type="button" class="hit" data-tmdb="${esc(h.tmdb_id)}">${posterHTML(h.poster_path, h.title)}
        <span style="flex:1"><b>${esc(h.title)}</b> <span class="note">${esc(h.year)}</span></span>
-       <span class="pill">${h.already_in_club ? 'In club' : 'Add to club'}</span></button>`).join('')
+       <span class="pill">${h.already_in_club ? 'Already added' : 'Add'}</span></button>`).join('')
       || '<p class="note">No matches. Try another spelling.</p>';
   } catch (err) {
     if (no === searchNo) $('#fResults').innerHTML = `<p class="note">${esc(err.message)}</p>`;
@@ -496,7 +500,6 @@ $('#logForm').addEventListener('submit', async e => {
   if (!$('#fMember').value) { $('#formMsg').textContent = 'Add your username first.'; return; }
   if (!pickedId) { $('#formMsg').textContent = 'Search for a show and pick it first.'; return; }
   if ($('#fReview').value.trim().length < 10) { $('#formMsg').textContent = 'Add a few words to the review, at least 10 characters.'; return; }
-  const loggedYear = Number($('#fYear').value);
   $('#saveBtn').disabled = true;
   $('#formMsg').textContent = 'Saving…';
   let r;
@@ -507,7 +510,6 @@ $('#logForm').addEventListener('submit', async e => {
       season_number: $('#fSeason').value,
       score: $('#fScore').value,
       review: $('#fReview').value,
-      year: loggedYear,
       rewatch: $('#fRewatch').checked,
     });
   } catch (err) {
@@ -526,8 +528,7 @@ $('#logForm').addEventListener('submit', async e => {
   toast(r.updated ? 'Updated your earlier score' : 'Season saved');
   try { await load(); } catch (err) { showError(err); }
   $('#saveBtn').disabled = false;
-  year = loggedYear;
-  show('home');
+  if (D.thisYear < current) { picked.hall = D.thisYear; show('hall'); } else show('home');
 });
 
 // ---------- clicks ----------
@@ -536,7 +537,7 @@ function activate(t) {
   const nav = t.closest('[data-nav]');
   if (nav) { show(nav.dataset.nav); return true; }
   const y = t.closest('[data-year]');
-  if (y) { year = y.dataset.year === 'all' ? 'all' : Number(y.dataset.year); render(); return true; }
+  if (y) { picked[view] = y.dataset.year === 'all' ? 'all' : Number(y.dataset.year); render(); return true; }
   if (t.closest('[data-close]') || t.id === 'memberDialog') { $('#memberDialog').close(); return true; }
   const pick = t.closest('[data-tmdb]');
   if (pick) { choose(pick.dataset.tmdb); return true; }
@@ -570,13 +571,12 @@ function showError(err) { toast(err.message || String(err), true); }
 $('#fScore').innerHTML = Array.from({length: 10}, (_, k) => `<option>${10 - k}</option>`).join('');
 load().then(() => {
   fillMembers(remembered());
-  $('#fYear').innerHTML = [D.thisYear, D.thisYear - 1].map(y => `<option>${y}</option>`).join('');
   show(view);
 }).catch(err => {
   showError(err);
   $('#league').innerHTML = `<tr><td colspan="3" class="note">${/Unknown action/.test(err.message)
     ? 'The Apps Script is still the old version. In Apps Script: Deploy > Manage deployments > Edit > New version.'
-    : 'Could not load the club data: ' + esc(err.message)}</td></tr>`;
+    : 'Could not load the data: ' + esc(err.message)}</td></tr>`;
 });
 </script>
 </body>
