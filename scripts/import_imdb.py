@@ -1,4 +1,3 @@
-
 #!/usr/bin/env python3
 """Weekly import of IMDb season ratings into the Season Club sheet.
 
@@ -21,7 +20,7 @@ import urllib.request
 DATASETS = "https://datasets.imdbws.com/"
 EPISODES = "title.episode.tsv.gz"   # tconst, parentTconst, seasonNumber, episodeNumber
 RATINGS = "title.ratings.tsv.gz"    # tconst, averageRating, numVotes
-BATCH = 200
+BATCH = 2000
 
 
 def api_get(api_url, action):
