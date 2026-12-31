@@ -105,11 +105,12 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
       <p class="note">Click a member to see what they watched.</p>
     </div>
     <div class="card">
-      <h2>Best reviewed shows</h2>
+      <h2 id="bestTitle">Best reviewed shows</h2>
       <table>
-        <thead><tr><th>#</th><th>Show</th><th class="num">OTF</th><th class="num">IMDb</th><th class="num">Raters</th></tr></thead>
+        <thead id="bestHead"></thead>
         <tbody id="best"></tbody>
       </table>
+      <button class="x" type="button" id="bestMore" style="margin-top:12px;min-height:44px" hidden></button>
       <p class="note" id="bestNote"></p>
     </div>
   </div>
@@ -337,6 +338,10 @@ function renderHome() {
     return `<tr data-member="${esc(r.m)}" tabindex="0"><td class="rank">${rank}</td><td>${esc(r.m)}</td><td class="num">${r.c.toLocaleString('en-GB')}</td></tr>`;
   }).join('') || '<tr><td colspan="3" class="note">Nobody has joined yet. Use Log a season to add yourself.</td></tr>';
 
+  if (UNRATED_YEARS.includes(year)) { renderMostWatched(); return; }
+  $('#bestTitle').textContent = 'Best reviewed shows';
+  $('#bestHead').innerHTML = '<tr><th>#</th><th>Show</th><th class="num">OTF</th><th class="num">IMDb</th><th class="num">Raters</th></tr>';
+  $('#bestMore').hidden = true;
   const min = year === 'all' ? 3 : 2; // different members, so one fan can't top the chart
   const best = byShow(D.logs.filter(inYear)).filter(r => r.raters.size >= min)
     .sort((a, b) => b.club - a.club || b.raters.size - a.raters.size).slice(0, 25);
@@ -347,6 +352,31 @@ function renderHome() {
     || `<tr><td colspan="5" class="note">No show has been scored by ${min} members yet.</td></tr>`;
   $('#bestNote').textContent = `Top 25 by average OTF score. A show needs scores from at least ${min} different members to rank.`;
 }
+
+// Nobody posted scores in these years, so they list the most watched shows instead.
+const UNRATED_YEARS = [2016, 2017];
+let allWatched = null; // the year whose full list is open
+
+function renderMostWatched() {
+  $('#bestTitle').textContent = 'Most watched shows';
+  $('#bestHead').innerHTML = '<tr><th>#</th><th>Show</th><th class="num">Members</th><th class="num">Seasons</th></tr>';
+  const members = new Map();
+  D.logs.filter(inYear).forEach(l => members.set(l.s, (members.get(l.s) || new Set()).add(l.m)));
+  const rows = byShow(D.logs.filter(inYear)).map(r => ({...r, seen: members.get(r.s).size}))
+    .sort((a, b) => b.seen - a.seen || b.logged - a.logged || a.s.title.localeCompare(b.s.title));
+  let rank = 0, prev = null;
+  const html = rows.map((r, i) => {
+    if (r.seen !== prev) { rank = i + 1; prev = r.seen; }
+    return `<tr data-show="${esc(r.s.id)}" tabindex="0"><td class="rank">${rank}</td><td>${esc(r.s.title)}</td>
+      <td class="num">${r.seen}</td><td class="num">${r.logged}</td></tr>`;
+  });
+  const open = allWatched === year || rows.length <= 25;
+  $('#best').innerHTML = (open ? html : html.slice(0, 25)).join('');
+  $('#bestMore').hidden = open;
+  $('#bestMore').textContent = `Show all ${rows.length.toLocaleString('en-GB')} shows`;
+  $('#bestNote').textContent = 'In order of how many different members watched each show. Seasons is the total they watched between them.';
+}
+$('#bestMore').addEventListener('click', () => { allWatched = year; renderHome(); });
 
 const SHOWN = 200;
 function renderShows() {
