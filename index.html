@@ -59,7 +59,7 @@ img.poster{width:46px;height:69px}
 .btn:disabled{opacity:.4;cursor:default}
 .btn.ghost{background:none;border:1px solid var(--accent);color:var(--accent)}
 .btn.ghost:disabled{border-color:var(--line);color:var(--muted);opacity:.7}
-.saved{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:680px;margin-bottom:14px}
+.saved{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:580px;margin-top:14px}
 .saved .btn{flex:none}
 .back{background:none;border:0;color:var(--muted);cursor:pointer;padding:0;font:inherit;margin-bottom:8px}
 .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--good);color:#06210f;padding:10px 14px;border-radius:8px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90vw}
@@ -102,10 +102,6 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
 
 <section id="v-home">
   <h1 id="homeTitle">Current</h1>
-  <div id="justSaved" class="card saved" hidden>
-    <span id="savedText"></span>
-    <button class="btn ghost" type="button" id="copySaved">Copy for OTF</button>
-  </div>
   <div id="parts" class="parts" role="group" aria-label="Section">
     <button type="button" data-part="users">Users</button>
     <button type="button" data-part="rated">Highest Rated</button>
@@ -173,6 +169,10 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
         <span id="formMsg" class="note" role="status"></span>
       </div>
     </form>
+  </div>
+  <div id="justSaved" class="card saved" hidden>
+    <span id="savedText"></span>
+    <button class="btn ghost" type="button" id="copySaved">Copy for OTF</button>
   </div>
   <p class="note" style="max-width:580px">A season counts for the year you log it in. Logging the same season twice in one year updates your earlier score. Tick Rewatch if you watched it again and want it to count as another season.</p>
 </section>
@@ -648,8 +648,8 @@ $('#logForm').addEventListener('submit', async e => {
   toast(r.updated ? 'Updated your earlier score' : 'Season saved');
   try { await load(); } catch (err) { showError(err); }
   $('#saveBtn').disabled = false;
-  if (D.thisYear < current) { picked.hall = D.thisYear; show('hall'); } else show('home');
-  $('#justSaved').hidden = false; // until they move to another tab
+  $('#justSaved').hidden = false; // stays until they save another or change tab
+  $('#justSaved').scrollIntoView({block: 'nearest'});
 });
 
 // ---------- clicks ----------
