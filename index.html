@@ -56,6 +56,11 @@ img.poster{width:46px;height:69px}
 .poster.big,img.poster.big{width:120px;height:180px;border-radius:10px;font-size:26px}
 .actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .btn{background:var(--accent);color:#111;border:0;padding:11px 16px;border-radius:8px;font:inherit;font-weight:700;cursor:pointer}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.ghost{background:none;border:1px solid var(--accent);color:var(--accent)}
+.btn.ghost:disabled{border-color:var(--line);color:var(--muted);opacity:.7}
+.saved{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:680px;margin-bottom:14px}
+.saved .btn{flex:none}
 .back{background:none;border:0;color:var(--muted);cursor:pointer;padding:0;font:inherit;margin-bottom:8px}
 .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--good);color:#06210f;padding:10px 14px;border-radius:8px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90vw}
 .toast.error{background:var(--bad)}
@@ -97,6 +102,10 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
 
 <section id="v-home">
   <h1 id="homeTitle">Current</h1>
+  <div id="justSaved" class="card saved" hidden>
+    <span id="savedText"></span>
+    <button class="btn ghost" type="button" id="copySaved">Copy for OTF</button>
+  </div>
   <div id="parts" class="parts" role="group" aria-label="Section">
     <button type="button" data-part="users">Users</button>
     <button type="button" data-part="rated">Highest Rated</button>
@@ -157,9 +166,10 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
         <label>Score (1–10) <select id="fScore"></select></label>
       </div>
       <label class="check"><input type="checkbox" id="fRewatch"> Rewatch, count it again</label>
-      <label>Review <textarea id="fReview" placeholder="What worked, what didn't, would you rewatch it?"></textarea></label>
+      <label>Review (optional) <textarea id="fReview" placeholder="What worked, what didn't, would you rewatch it?"></textarea></label>
       <div class="actions">
         <button class="btn" type="submit" id="saveBtn">Save season</button>
+        <button class="btn ghost" type="button" id="copyBtn" disabled>Copy for OTF</button>
         <span id="formMsg" class="note" role="status"></span>
       </div>
     </form>
@@ -259,6 +269,7 @@ let current = FIRST_CURRENT;
 let year = null;       // the year on screen, or 'all'
 const picked = {home: null, hall: null, shows: 'all'}; // the year each tab is showing
 let pickedId = null;
+let pickedTitle = '';
 
 // ---------- API ----------
 
@@ -328,6 +339,7 @@ function byShow(logs) {
 let view = 'home';
 function show(v) {
   view = v;
+  $('#justSaved').hidden = true;
   document.querySelectorAll('main > section').forEach(s => s.hidden = s.id !== 'v-' + (v === 'hall' ? 'home' : v));
   const navKey = v === 'show' ? 'shows' : v;
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.nav === navKey));
@@ -551,10 +563,13 @@ async function choose(tmdbId) {
   try {
     const d = await api('addShow', {tmdb_id: tmdbId, member: $('#fMember').value});
     pickedId = d.show.id;
+    pickedTitle = d.show.title;
     $('#fSearch').value = '';
     $('#fPicked').innerHTML = `Selected: <b style="color:var(--text)">${esc(d.show.title)}</b> (${esc(d.show.year)})`;
-    $('#fSeason').innerHTML = (d.seasons.length ? d.seasons : [1]).map(n => `<option value="${n}">Season ${n}</option>`).join('');
+    const nums = d.seasons.length ? d.seasons : [1];
+    $('#fSeason').innerHTML = (nums.length > 1 ? CHOOSE : '') + nums.map(n => `<option value="${n}">Season ${n}</option>`).join('');
     $('#fSeason').disabled = false;
+    checkCopy();
   } catch (err) {
     showError(err);
   } finally {
@@ -562,11 +577,45 @@ async function choose(tmdbId) {
   }
 }
 
+// ---------- copying an entry for the forum thread ----------
+
+const CHOOSE = '<option value="">Choose…</option>';
+
+// "Show – Season 2 – 9/10", with the review underneath if there is one.
+function postText() {
+  const review = $('#fReview').value.trim();
+  return `${pickedTitle} – Season ${$('#fSeason').value} – ${$('#fScore').value}/10` + (review ? '\n' + review : '');
+}
+function checkCopy() {
+  $('#copyBtn').disabled = !(pickedId && $('#fSeason').value && $('#fScore').value);
+  $('#formMsg').textContent = '';
+}
+async function copyPost(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (err) { // older browsers
+    const box = document.createElement('textarea');
+    box.value = text;
+    box.style.cssText = 'position:fixed;opacity:0';
+    document.body.append(box);
+    box.select();
+    const ok = document.execCommand('copy');
+    box.remove();
+    if (!ok) { toast("Couldn't copy. Your browser blocked it.", true); return; }
+  }
+  toast('Copied. Paste it into the OTF thread.');
+}
+$('#copyBtn').addEventListener('click', () => copyPost(postText()));
+$('#fSeason').addEventListener('change', checkCopy);
+$('#fScore').addEventListener('change', checkCopy);
+
 $('#logForm').addEventListener('submit', async e => {
   e.preventDefault();
   if (!$('#fMember').value) { $('#formMsg').textContent = 'Add your username first.'; return; }
   if (!pickedId) { $('#formMsg').textContent = 'Search for a show and pick it first.'; return; }
-  if ($('#fReview').value.trim().length < 10) { $('#formMsg').textContent = 'Add a few words to the review, at least 10 characters.'; return; }
+  if (!$('#fSeason').value) { $('#formMsg').textContent = 'Choose the season.'; return; }
+  if (!$('#fScore').value) { $('#formMsg').textContent = 'Choose a score.'; return; }
+  const post = postText();
   $('#saveBtn').disabled = true;
   $('#formMsg').textContent = 'Saving…';
   let r;
@@ -586,16 +635,21 @@ $('#logForm').addEventListener('submit', async e => {
   }
   remember($('#fMember').value);
   $('#fReview').value = '';
+  $('#fScore').value = '';
+  $('#savedText').textContent = `Saved: ${post.split('\n')[0]}`;
+  $('#copySaved').onclick = () => copyPost(post);
   $('#fRewatch').checked = false;
   $('#formMsg').textContent = '';
   $('#fPicked').innerHTML = '';
   $('#fSeason').innerHTML = '';
   $('#fSeason').disabled = true;
   pickedId = null;
+  checkCopy();
   toast(r.updated ? 'Updated your earlier score' : 'Season saved');
   try { await load(); } catch (err) { showError(err); }
   $('#saveBtn').disabled = false;
   if (D.thisYear < current) { picked.hall = D.thisYear; show('hall'); } else show('home');
+  $('#justSaved').hidden = false; // until they move to another tab
 });
 
 // ---------- clicks ----------
@@ -637,7 +691,7 @@ function showError(err) { toast(err.message || String(err), true); }
 
 // ---------- start ----------
 
-$('#fScore').innerHTML = Array.from({length: 10}, (_, k) => `<option>${10 - k}</option>`).join('');
+$('#fScore').innerHTML = CHOOSE + Array.from({length: 10}, (_, k) => `<option>${10 - k}</option>`).join('');
 load().then(() => {
   fillMembers(remembered());
   show(view);
