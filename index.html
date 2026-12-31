@@ -19,12 +19,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 main{max-width:980px;margin:0 auto;padding:20px}
 h1{font-size:22px;margin:4px 0 14px}
 h2{font-size:13px;margin:0 0 10px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-@media(max-width:720px){.grid{grid-template-columns:1fr}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
 .mt{margin-top:16px}
-.grid{align-items:start}
-.stack{display:grid;gap:16px;min-width:0}
+.parts{display:flex;gap:4px;max-width:680px;margin:0 0 14px;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.parts button{flex:1;min-height:44px;padding:0 6px;background:none;border:0;border-radius:9px;color:var(--muted);font:inherit;font-weight:600;cursor:pointer}
+.parts button.on{background:var(--accent);color:#111;font-weight:700}
+.parts-body{max-width:680px}
 table{width:100%;border-collapse:collapse}
 th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
 th{color:var(--muted);font-weight:600;font-size:13px}
@@ -97,8 +97,13 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
 
 <section id="v-home">
   <h1 id="homeTitle">Current</h1>
-  <div class="grid">
-    <div class="card">
+  <div id="parts" class="parts" role="group" aria-label="Section">
+    <button type="button" data-part="users">Users</button>
+    <button type="button" data-part="rated">Highest Rated</button>
+    <button type="button" data-part="watched">Most Watched</button>
+  </div>
+  <div class="parts-body">
+    <div class="card" id="usersCard">
       <h2>Most seasons watched</h2>
       <table>
         <thead><tr><th>#</th><th>Member</th><th class="num">Seasons</th></tr></thead>
@@ -106,16 +111,15 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
       </table>
       <p class="note">Click a member to see what they watched.</p>
     </div>
-    <div class="stack">
       <div class="card" id="bestCard">
-        <h2>Best reviewed shows</h2>
+        <h2>Highest rated shows</h2>
         <table>
           <thead><tr><th>#</th><th>Show</th><th class="num">OTF</th><th class="num">IMDb</th><th class="num">Raters</th></tr></thead>
           <tbody id="best"></tbody>
         </table>
         <p class="note" id="bestNote"></p>
       </div>
-      <div class="card">
+      <div class="card" id="watchedCard">
         <h2>Most watched shows</h2>
         <table>
           <thead><tr><th>#</th><th>Show</th><th class="num">Members</th><th class="num">Seasons</th></tr></thead>
@@ -124,7 +128,6 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
         <button class="x" type="button" id="watchedMore" style="margin-top:12px;min-height:44px" hidden></button>
         <p class="note">In order of how many different members watched each show. Seasons is the total they watched between them.</p>
       </div>
-    </div>
   </div>
 </section>
 
@@ -351,7 +354,16 @@ function renderHome() {
   }).join('') || '<tr><td colspan="3" class="note">Nobody has joined yet. Use Log a season to add yourself.</td></tr>';
 
   renderMostWatched();
-  $('#bestCard').hidden = UNRATED_YEARS.includes(year);
+  const unrated = UNRATED_YEARS.includes(year);
+  const open = unrated && part === 'rated' ? 'users' : part;
+  document.querySelectorAll('[data-part]').forEach(b => {
+    b.classList.toggle('on', b.dataset.part === open);
+    b.setAttribute('aria-pressed', b.dataset.part === open);
+  });
+  $('[data-part=rated]').hidden = unrated;
+  $('#usersCard').hidden = open !== 'users';
+  $('#bestCard').hidden = open !== 'rated';
+  $('#watchedCard').hidden = open !== 'watched';
   const min = year === 'all' ? 3 : 2; // different members, so one fan can't top the chart
   const best = byShow(D.logs.filter(inYear)).filter(r => r.raters.size >= min)
     .sort((a, b) => b.club - a.club || b.raters.size - a.raters.size).slice(0, 25);
@@ -363,8 +375,9 @@ function renderHome() {
   $('#bestNote').textContent = `Top 25 by average OTF score. A show needs scores from at least ${min} different members to rank.`;
 }
 
-// Nobody posted scores in these years, so they have no Best reviewed table.
+// Nobody posted scores in these years, so they have no Highest Rated section.
 const UNRATED_YEARS = [2016, 2017];
+let part = 'users'; // the section open on Current and Hall of Fame
 let allWatched = null; // the year whose full list is open
 
 function renderMostWatched() {
@@ -592,6 +605,8 @@ function activate(t) {
   if (nav) { show(nav.dataset.nav); return true; }
   const y = t.closest('[data-year]');
   if (y) { picked[view] = y.dataset.year === 'all' ? 'all' : Number(y.dataset.year); render(); return true; }
+  const p = t.closest('[data-part]');
+  if (p) { part = p.dataset.part; render(); return true; }
   if (t.closest('[data-close]') || t.id === 'memberDialog') { $('#memberDialog').close(); return true; }
   const pick = t.closest('[data-tmdb]');
   if (pick) { choose(pick.dataset.tmdb); return true; }
