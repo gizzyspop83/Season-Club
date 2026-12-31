@@ -23,6 +23,8 @@ h2{font-size:13px;margin:0 0 10px;color:var(--muted);font-weight:700;text-transf
 @media(max-width:720px){.grid{grid-template-columns:1fr}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
 .mt{margin-top:16px}
+.grid{align-items:start}
+.stack{display:grid;gap:16px;min-width:0}
 table{width:100%;border-collapse:collapse}
 th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
 th{color:var(--muted);font-weight:600;font-size:13px}
@@ -104,14 +106,24 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
       </table>
       <p class="note">Click a member to see what they watched.</p>
     </div>
-    <div class="card">
-      <h2 id="bestTitle">Best reviewed shows</h2>
-      <table>
-        <thead id="bestHead"></thead>
-        <tbody id="best"></tbody>
-      </table>
-      <button class="x" type="button" id="bestMore" style="margin-top:12px;min-height:44px" hidden></button>
-      <p class="note" id="bestNote"></p>
+    <div class="stack">
+      <div class="card" id="bestCard">
+        <h2>Best reviewed shows</h2>
+        <table>
+          <thead><tr><th>#</th><th>Show</th><th class="num">OTF</th><th class="num">IMDb</th><th class="num">Raters</th></tr></thead>
+          <tbody id="best"></tbody>
+        </table>
+        <p class="note" id="bestNote"></p>
+      </div>
+      <div class="card">
+        <h2>Most watched shows</h2>
+        <table>
+          <thead><tr><th>#</th><th>Show</th><th class="num">Members</th><th class="num">Seasons</th></tr></thead>
+          <tbody id="watched"></tbody>
+        </table>
+        <button class="x" type="button" id="watchedMore" style="margin-top:12px;min-height:44px" hidden></button>
+        <p class="note">In order of how many different members watched each show. Seasons is the total they watched between them.</p>
+      </div>
     </div>
   </div>
 </section>
@@ -338,10 +350,8 @@ function renderHome() {
     return `<tr data-member="${esc(r.m)}" tabindex="0"><td class="rank">${rank}</td><td>${esc(r.m)}</td><td class="num">${r.c.toLocaleString('en-GB')}</td></tr>`;
   }).join('') || '<tr><td colspan="3" class="note">Nobody has joined yet. Use Log a season to add yourself.</td></tr>';
 
-  if (UNRATED_YEARS.includes(year)) { renderMostWatched(); return; }
-  $('#bestTitle').textContent = 'Best reviewed shows';
-  $('#bestHead').innerHTML = '<tr><th>#</th><th>Show</th><th class="num">OTF</th><th class="num">IMDb</th><th class="num">Raters</th></tr>';
-  $('#bestMore').hidden = true;
+  renderMostWatched();
+  $('#bestCard').hidden = UNRATED_YEARS.includes(year);
   const min = year === 'all' ? 3 : 2; // different members, so one fan can't top the chart
   const best = byShow(D.logs.filter(inYear)).filter(r => r.raters.size >= min)
     .sort((a, b) => b.club - a.club || b.raters.size - a.raters.size).slice(0, 25);
@@ -353,13 +363,11 @@ function renderHome() {
   $('#bestNote').textContent = `Top 25 by average OTF score. A show needs scores from at least ${min} different members to rank.`;
 }
 
-// Nobody posted scores in these years, so they list the most watched shows instead.
+// Nobody posted scores in these years, so they have no Best reviewed table.
 const UNRATED_YEARS = [2016, 2017];
 let allWatched = null; // the year whose full list is open
 
 function renderMostWatched() {
-  $('#bestTitle').textContent = 'Most watched shows';
-  $('#bestHead').innerHTML = '<tr><th>#</th><th>Show</th><th class="num">Members</th><th class="num">Seasons</th></tr>';
   const members = new Map();
   D.logs.filter(inYear).forEach(l => members.set(l.s, (members.get(l.s) || new Set()).add(l.m)));
   const rows = byShow(D.logs.filter(inYear)).map(r => ({...r, seen: members.get(r.s).size}))
@@ -371,12 +379,12 @@ function renderMostWatched() {
       <td class="num">${r.seen}</td><td class="num">${r.logged}</td></tr>`;
   });
   const open = allWatched === year || rows.length <= 25;
-  $('#best').innerHTML = (open ? html : html.slice(0, 25)).join('');
-  $('#bestMore').hidden = open;
-  $('#bestMore').textContent = `Show all ${rows.length.toLocaleString('en-GB')} shows`;
-  $('#bestNote').textContent = 'In order of how many different members watched each show. Seasons is the total they watched between them.';
+  $('#watched').innerHTML = (open ? html : html.slice(0, 25)).join('')
+    || '<tr><td colspan="4" class="note">Nothing logged yet.</td></tr>';
+  $('#watchedMore').hidden = open;
+  $('#watchedMore').textContent = `Show all ${rows.length.toLocaleString('en-GB')} shows`;
 }
-$('#bestMore').addEventListener('click', () => { allWatched = year; renderHome(); });
+$('#watchedMore').addEventListener('click', () => { allWatched = year; renderHome(); });
 
 const SHOWN = 200;
 function renderShows() {
