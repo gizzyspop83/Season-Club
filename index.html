@@ -168,7 +168,8 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
   <button class="back" data-nav="shows">← All shows</button>
   <div style="display:flex;gap:14px;align-items:center">
     <span id="showPoster"></span>
-    <div><h1 id="showTitle" style="margin:0"></h1><p class="note" id="showMeta" style="margin:4px 0 0"></p></div>
+    <div><h1 id="showTitle" style="margin:0"></h1><p class="note" id="showMeta" style="margin:4px 0 0"></p>
+      <p id="showWatch" style="margin:10px 0 0" hidden></p></div>
   </div>
   <div class="card mt">
     <h2>Season by season, all years</h2>
@@ -204,7 +205,7 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
 </dialog>
 
 <div id="toast" class="toast" role="status"></div>
-<footer><p class="note">This product uses the TMDB API but is not endorsed or certified by TMDB.</p></footer>
+<footer><p class="note">This product uses the TMDB API but is not endorsed or certified by TMDB. Where to watch is for the UK, with data from JustWatch.</p></footer>
 
 <script>
 // The web app URL from Apps Script (Deploy > Manage deployments).
@@ -378,15 +379,28 @@ function openMember(name) {
 }
 
 let openId = null;
+
+// "Where to watch" for the UK. If it can't be loaded the line just stays hidden.
+async function fillWatch(id) {
+  $('#showWatch').hidden = true;
+  let w;
+  try { w = await api('watch', {show_id: id}); } catch (err) { return; }
+  if (openId !== id || !w) return; // another show was opened, or this one isn't linked to TMDB
+  const where = w.stream.length ? esc(w.stream.join(', '))
+    : w.buy.length ? `${esc(w.buy.join(', '))} (rent or buy)` : 'nowhere in the UK right now';
+  $('#showWatch').innerHTML = `<span style="color:var(--muted)">Where to watch:</span> ${where}`;
+  $('#showWatch').hidden = false;
+}
+
 async function openShow(id) {
   const s = D.byId[id];
   openId = id;
   const logs = D.logs.filter(l => l.s === s);
   $('#showPoster').innerHTML = posterHTML(s.poster, s.title, true);
   $('#showTitle').textContent = s.title;
-  $('#showMeta').innerHTML = [esc(s.year), s.imdbId
-    ? `<a style="color:var(--accent)" href="https://www.imdb.com/title/${esc(s.imdbId)}/" target="_blank" rel="noopener">IMDb</a>`
-    : 'not linked to IMDb yet'].filter(Boolean).join(' · ');
+  const link = (url, name) => `<a style="color:var(--accent)" href="${esc(url)}" target="_blank" rel="noopener">${name}</a>`;
+  $('#showMeta').innerHTML = [esc(s.year),
+    s.imdbId ? link('https://www.imdb.com/title/' + s.imdbId + '/', 'IMDb') : 'not linked to IMDb yet'].filter(Boolean).join(' · ');
   const nums = [...new Set([...Object.keys(s.imdb).map(Number), ...logs.map(l => l.n)])].sort((a, b) => a - b);
   $('#seasonRows').innerHTML = nums.map(n => {
     const L = logs.filter(l => l.n === n);
@@ -403,6 +417,7 @@ async function openShow(id) {
     || '<tr><td colspan="4" class="note">Nobody yet.</td></tr>';
   $('#reviews').innerHTML = '<p class="note">Loading reviews…</p>';
   show('show');
+  fillWatch(id);
   let list;
   try { list = await api('reviews', {show_id: id}); }
   catch (err) { if (openId === id) $('#reviews').innerHTML = `<p class="note">${esc(err.message)}</p>`; return; }
