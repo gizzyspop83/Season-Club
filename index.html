@@ -44,8 +44,6 @@ form{display:grid;gap:12px}
 label{display:grid;gap:6px;color:var(--muted);font-size:13px}
 input,select,textarea{background:#0f1115;border:1px solid var(--line);color:var(--text);padding:10px;border-radius:8px;font:inherit;width:100%}
 textarea{min-height:96px;resize:vertical}
-.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-@media(max-width:560px){.row2{grid-template-columns:1fr}}
 .showpick{display:grid;gap:6px;align-content:start}
 .lbl{color:var(--muted);font-size:13px}
 .results{display:grid;gap:6px}
@@ -74,9 +72,11 @@ tr[data-member]{cursor:pointer}
 tr[data-member]:hover td{background:var(--hover)}
 .check{display:flex;gap:8px;align-items:center;color:var(--text);font-size:14px}
 .check input{width:auto}
-.half{min-height:44px;margin-top:4px}
-.half input{width:20px;height:20px;margin:0}
-.half:has(input:disabled){color:var(--muted);opacity:.7}
+.check:has(input:disabled){color:var(--muted)}
+/* On a phone: member, show, then season and score. On a wider screen the show sits on the right. */
+.logcols{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr;gap:12px}
+.logcols .col2{grid-column:2;grid-row:1/3}
+@media(max-width:560px){.logcols{grid-template:none}.logcols .col2{grid-area:auto}}
 .scroll{overflow-x:auto}
 dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:0;width:min(560px,calc(100vw - 24px));max-height:85vh}
 dialog::backdrop{background:rgba(0,0,0,.65)}
@@ -143,7 +143,7 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
   <h1>Log a season</h1>
   <div class="card" style="max-width:580px">
     <form id="logForm">
-      <div class="row2">
+      <div class="logcols">
         <div class="showpick">
           <label for="fNewMember">Add member</label>
           <div class="addmember">
@@ -153,18 +153,16 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
           <div id="memberMsg" class="note" role="status"></div>
           <label>Member <select id="fMember"></select></label>
         </div>
-        <div class="showpick">
+        <div class="showpick col2">
           <label for="fSearch">Show</label>
           <input id="fSearch" placeholder="Type a show name…" autocomplete="off">
           <div id="fResults" class="results"></div>
           <div id="fPicked" class="note"></div>
         </div>
-      </div>
-      <div class="row2">
-        <label>Season <select id="fSeason" disabled></select></label>
-        <div>
+        <div class="showpick">
+          <label>Season <select id="fSeason" disabled></select></label>
           <label>Score (1–10) <select id="fScore"></select></label>
-          <label class="check half"><input type="checkbox" id="fHalf" disabled> <span id="halfText">Add a half (.5)</span></label>
+          <label class="check"><input type="checkbox" id="fHalf" disabled> <span id="halfText">Add a half (.5)</span></label>
         </div>
       </div>
       <label class="check"><input type="checkbox" id="fRewatch"> Rewatch, count it again</label>
