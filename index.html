@@ -161,7 +161,7 @@ dialog::backdrop{background:rgba(0,0,0,.65)}
         </div>
         <div class="showpick">
           <label>Season <select id="fSeason" disabled></select></label>
-          <label>Score (1–10) <select id="fScore"></select></label>
+          <label>Score (1–10, optional) <select id="fScore"></select></label>
           <label class="check"><input type="checkbox" id="fHalf" disabled> <span id="halfText">Add a half (.5)</span></label>
         </div>
       </div>
@@ -585,10 +585,10 @@ async function choose(tmdbId) {
 
 const CHOOSE = '<option value="">Choose…</option>';
 
-// "Show – Season 2 – 9/10", with the review underneath if there is one.
+// "Show – Season 2 – 9/10", with the review underneath. The score and review are left out if blank.
 function postText() {
   const review = $('#fReview').value.trim();
-  return `${pickedTitle} – Season ${$('#fSeason').value} – ${pickedScore()}/10` + (review ? '\n' + review : '');
+  return `${pickedTitle} – Season ${$('#fSeason').value}` + (pickedScore() ? ` – ${pickedScore()}/10` : '') + (review ? '\n' + review : '');
 }
 // 7 with the box ticked is 7.5. A 10 can't go any higher.
 const pickedScore = () => Number($('#fScore').value) + ($('#fHalf').checked ? 0.5 : 0);
@@ -600,7 +600,7 @@ function checkHalf() {
   $('#halfText').textContent = can ? `Make it ${n}.5` : 'Add a half (.5)';
 }
 function checkCopy() {
-  $('#copyBtn').disabled = !(pickedId && $('#fSeason').value && $('#fScore').value);
+  $('#copyBtn').disabled = !(pickedId && $('#fSeason').value);
   $('#formMsg').textContent = '';
 }
 async function copyPost(text) {
@@ -627,7 +627,6 @@ $('#logForm').addEventListener('submit', async e => {
   if (!$('#fMember').value) { $('#formMsg').textContent = 'Add your username first.'; return; }
   if (!pickedId) { $('#formMsg').textContent = 'Search for a show and pick it first.'; return; }
   if (!$('#fSeason').value) { $('#formMsg').textContent = 'Choose the season.'; return; }
-  if (!$('#fScore').value) { $('#formMsg').textContent = 'Choose a score.'; return; }
   const post = postText();
   $('#saveBtn').disabled = true;
   $('#formMsg').textContent = 'Saving…';
@@ -637,7 +636,7 @@ $('#logForm').addEventListener('submit', async e => {
       member: $('#fMember').value,
       show_id: pickedId,
       season_number: $('#fSeason').value,
-      score: pickedScore(),
+      score: pickedScore() || '',
       review: $('#fReview').value,
       rewatch: $('#fRewatch').checked,
     });
@@ -659,7 +658,7 @@ $('#logForm').addEventListener('submit', async e => {
   $('#fSeason').disabled = true;
   pickedId = null;
   checkCopy();
-  toast(r.updated ? 'Updated your earlier score' : 'Season saved');
+  toast(r.updated ? 'Updated your earlier entry' : 'Season saved');
   try { await load(); } catch (err) { showError(err); }
   $('#saveBtn').disabled = false;
   $('#justSaved').hidden = false; // stays until they save another or change tab
@@ -705,7 +704,7 @@ function showError(err) { toast(err.message || String(err), true); }
 
 // ---------- start ----------
 
-$('#fScore').innerHTML = CHOOSE + Array.from({length: 10}, (_, k) => `<option>${10 - k}</option>`).join('');
+$('#fScore').innerHTML = '<option value="">No score</option>' + Array.from({length: 10}, (_, k) => `<option>${10 - k}</option>`).join('');
 load().then(() => {
   fillMembers(remembered());
   show(view);
